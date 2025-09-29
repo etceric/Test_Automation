@@ -185,8 +185,7 @@ if __name__ == "__main__":
     myVSG = 'TCPIP::169.254.2.20::inst0::INSTR'
 
 def main_context():
-    with RohdeSchwarzSMBV100B(myVSG) as myVSG, \
-     open('results.log', 'w') as log_file:
+    with RohdeSchwarzSMBV100B(myVSG) as myVSG:
         if not myVSG.is_connected:
             print("Failed to connect to the instrument.")
             exit(1)
@@ -198,10 +197,9 @@ def main_context():
         status = myVSG.get_status()
         print(f"Status : {status}")
         # time.sleep(1)
-        input("Press Enter to stop GNSS simulation...")
         
+        input("Press Enter to stop GNSS simulation...")
         myVSG.output_off()
-        log_file.write("All tests passed.")
              
     # Call A function to test VISA connection
     # openVisa(myVSG)
