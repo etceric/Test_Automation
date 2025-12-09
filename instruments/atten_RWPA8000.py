@@ -1,6 +1,5 @@
 import pyvisa
 
-import pyvisa
 from typing import Optional, Union, List, Dict
 
 class RWPA8000_Atten:
@@ -294,8 +293,8 @@ if __name__ == "__main__":
         # Set multiple channels
         attenuator.set_multiple_attenuations({1: 15.0, 2: 25.0})
         # Read back values
-        atten1 = attenuator.get_attenuation(1)
-        atten2 = attenuator.get_attenuation(2)
+        # atten1 = attenuator.get_attenuation(1)
+        # atten2 = attenuator.get_attenuation(2)
         print(f"Channel 1: {atten1} dB, Channel 2: {atten2} dB")
         
         # # Perform attenuation sweep

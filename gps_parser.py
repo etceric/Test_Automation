@@ -14,6 +14,7 @@ class GpsParser:
         self.last_fix_data = {}
         self.satellites_in_view = []
         self.fix_quality = {}
+        self.fix_status = False  # True if we have a valid fix
         
     def has_good_fix(self, line: str) -> bool:
         """
@@ -108,6 +109,7 @@ class GpsParser:
             
             # Update last fix data
             self.last_fix_data.update(result)
+            self.fix_status=GNSS_fix
             
             if self.DEBUG:
                 print(line)
@@ -164,6 +166,7 @@ class GpsParser:
             }
             
             self.last_fix_data.update(result)
+            self.fix_status=GNSS_fix
             
             if self.DEBUG:
                 print(line)
@@ -217,7 +220,9 @@ class GpsParser:
                 'vdop': vdop
             }
             
-            self.fix_quality.update(result)
+            # self.fix_quality.update(fix_type)
+            self.last_fix_data.update(result)
+            self.fix_status=GNSS_fix
             
             if self.DEBUG:
                 print(line)
@@ -272,7 +277,7 @@ class GpsParser:
                 'satellites_in_message': len(satellites)
             }
             
-            # Update satellites in view (you might want more sophisticated merging)
+            # Update satellites in view, SNR etc only logged
             self.satellites_in_view = satellites
             
             if self.DEBUG:
@@ -321,8 +326,9 @@ class GpsParser:
             'satellites_used_count': self.fix_quality.get('satellites_count', 0)
         }
     # Read continuously from serial port and parse NMEA sentences, up to 10 minutes or timeout
-    def keep_reading_nmea(self, port='COM3', baudrate=115200, timeout=10*60) -> Optional[Dict[str, Any]]:
-        with serial.Serial(port, baudrate, wait_time=1) as ser:
+    def keep_reading_nmea(self, port='COM24', baudrate=115200, timeout=10*60) -> Optional[Dict[str, Any]]:
+        fix_number = 0
+        with serial.Serial(port, baudrate) as ser:
             try:
                 start_time = time.time()
                 while  time.time() - start_time < timeout:
@@ -330,11 +336,13 @@ class GpsParser:
                         line = ser.readline().decode('utf-8', errors='ignore').strip()
                         if line:
                             # Check for NgitMEA sentence types
-                            logging.debug(line)
-                            result = gps.parse_nmea_sentence(line)
-                            if result:
+                            print(line)
+                            result = self.parse_nmea_sentence(line)
+                            if result and self.fix_status:
                                 logging.debug("Good GPS fix found.")
-                                return result
+                                fix_number += 1
+                                if fix_number >= 2 and self.fix_status:
+                                    return result
                             else:
                                 logging.debug("No good GPS fix found.")
                     else:
@@ -375,7 +383,7 @@ if __name__ == "__main__":
     ]
     
     # Set to True to use offline test data; set to False to read live NMEA data from serial port
-    OFFLINE = True
+    OFFLINE = False
     # Create GPS parser instance
     gps = GpsParser(debug=True)
 
@@ -393,17 +401,15 @@ if __name__ == "__main__":
                     nav_data = gps.get_navigation_data()
                     print(f"Position: {position}")
                     print(f"Navigation: {nav_data}")
-
-
-
         # Or process individual sentences
-        for sentence in nmea_sentences:
-            gps.parse_nmea_sentence(sentence)
+        # for sentence in nmea_sentences:
+        #     gps.parse_nmea_sentence(sentence)
     else:
         # Read live NMEA data from serial port
-        gps.keep_reading_nmea(port='COM3', baudrate=115200)
+        gpsInfo = gps.keep_reading_nmea(port='COM24', baudrate=115200)
         # After reading, print final status
+        print("Final GPS Info:", gpsInfo)
     
-    print("Final fix quality:", gps.get_fix_quality())
-    print("Final position:", gps.get_position())
-    print("Satellite info:", gps.get_satellite_info())
+    # print("Final fix quality:", gps.get_fix_quality())
+    # print("Final position:", gps.get_position())
+    # print("Satellite info:", gps.get_satellite_info())

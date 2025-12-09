@@ -1,0 +1,6 @@
+# Bytecode
+__pycache__/
+*.pyc
+
+# Logs
+*.log

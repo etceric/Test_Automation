@@ -26,10 +26,7 @@ class RohdeSchwarzSMBV100B:
             self.instrument.timeout = self.timeout
             self.instrument.write_termination = '\n'
             self.instrument.read_termination = '\n'
-            
-            # Clear status
-            self.write('*CLS')
-            
+
             # Verify connection
             idn = self.get_id()
             if 'SMBV100B' in idn:
@@ -67,17 +64,17 @@ class RohdeSchwarzSMBV100B:
     
     def query(self, command: str) -> str:
         if self.is_connected:
-            return self.instrument.query(command).strip()
+            return self.instrument.query(command)
         else:
             raise ConnectionError("Instrument not connected")
     
     def get_id(self) -> str:
-        return self.query('*IDN?')
+        return self.instrument.query('*IDN?')
     
-    # Basic RF Control (verified R&S commands)
-    def reset(self):
-        self.write('*RST')
-        time.sleep(3)  # R&S instruments need time after reset
+    # # Basic RF Control (verified R&S commands)
+    # def reset(self):
+    #     self.write('*RST')
+    #     time.sleep(3)  # R&S instruments need time after reset
     
     def output_on(self):
         # self.write('OUTP:STAT ON')
@@ -88,8 +85,8 @@ class RohdeSchwarzSMBV100B:
         # self.write('OUTP:STAT OFF')
         self.write('OUTP OFF')
         
-    def set_frequency(self, frequency: float):
-        self.write(f'SOUR:FREQ:CW {frequency}')
+    # def set_frequency(self, frequency: float):
+    #     self.write(f'SOUR:FREQ:CW {frequency}')
 
     def set_power_level(self, power: float):
         # self.write(f'SOUR:POW:POW {power}') # GNSS specific
@@ -149,7 +146,7 @@ class RohdeSchwarzSMBV100B:
                 "output": self.query('OUTP:STAT?'),
                 "frequency": self.query('SOUR:FREQ:CW?'),
                 "power": self.query('SOUR:POW:POW?'),
-                "gnss_state": self.query('SOUR:BB:GNSS:SCEN:PLAY:EXEC?')
+                # "gnss_state": self.query('SOUR:BB:GNSS:SCEN:PLAY:EXEC?')
             }
         except Exception as e:
             return {"error": str(e)}
@@ -182,24 +179,28 @@ def openVisa(addVisa):
 # Only runs when executed directly
 if __name__ == "__main__":
     print("Running GNSS test...")
-    myVSG = 'TCPIP::169.254.2.20::inst0::INSTR'
-
-def main_context():
-    with RohdeSchwarzSMBV100B(myVSG) as myVSG:
-        if not myVSG.is_connected:
-            print("Failed to connect to the instrument.")
-            exit(1)
-        
-        # myVSG.setup_basic_gnss(power=-105, frequency=1.57542e9)
-        myVSG.set_power_level(-115)
-        myVSG.output_on()
-        
-        status = myVSG.get_status()
-        print(f"Status : {status}")
-        # time.sleep(1)
-        
-        input("Press Enter to stop GNSS simulation...")
-        myVSG.output_off()
+    addVSG = 'TCPIP::169.254.2.20::inst0::INSTR'
+    DEBUG = False
+    # Call A function to test VISA connection
+    if DEBUG:
+        openVisa(addVSG)
+    else:
+    # def main_context():
+        with RohdeSchwarzSMBV100B(addVSG) as myVSG:
+            if not myVSG.is_connected:
+                print("Failed to connect to the instrument.")
+                exit(1)
+            
+            # myVSG.setup_basic_gnss(power=-105, frequency=1.57542e9)
+            myVSG.set_power_level(-115)
+            myVSG.output_on()
+            
+            # status = myVSG.get_status()
+            # print(f"Status : {status}")
+            # time.sleep(1)
+            
+            input("Press Enter to stop GNSS simulation...")
+            myVSG.output_off()
              
     # Call A function to test VISA connection
     # openVisa(myVSG)
